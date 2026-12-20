@@ -1,0 +1,50 @@
+name: Daily help center sync
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dk117-live-store
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the job
+        run: docker build --tag dk117:job .
+      - name: Test without secrets
+        run: docker run --rm --volume "$PWD/tests:/app/tests:ro" dk117:job python -m unittest discover -s tests -v
+      - name: Refresh the vector store
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          VECTOR_STORE_ID: ${{ secrets.VECTOR_STORE_ID }}
+        run: |
+          set -euo pipefail
+          : "${API_KEY:?Missing API_KEY}" "${VECTOR_STORE_ID:?Missing VECTOR_STORE_ID}"
+          mkdir -p run
+          docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD/run:/app/data" \
+            --env API_KEY --env VECTOR_STORE_ID dk117:job
+          jq -e '{utc, mode, articles, added, updated, skipped, chunks_prepared, files_embedded, chunks_embedded}' \
+            run/last-run.json > summary.json
+          {
+            echo '### Help center sync'
+            echo '```json'
+            cat summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sync-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: summary.json
+          if-no-files-found: error
+          retention-days: 30
