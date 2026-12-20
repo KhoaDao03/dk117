@@ -1,0 +1,14 @@
+test_foreign_next_page_rejected (test_pipeline.ScrapeTests.test_foreign_next_page_rejected) ... ok
+test_local_delta (test_pipeline.ScrapeTests.test_local_delta) ... ok
+test_markup (test_pipeline.ScrapeTests.test_markup) ... ok
+test_retry_pagination_and_deduplication (test_pipeline.ScrapeTests.test_retry_pagination_and_deduplication) ... ok
+test_unicode_and_boundaries (test_pipeline.ScrapeTests.test_unicode_and_boundaries) ... ok
+test_citation_validation (test_pipeline.StoreTests.test_citation_validation) ... ok
+test_failed_replacement_leaves_previous_version (test_pipeline.StoreTests.test_failed_replacement_leaves_previous_version) ... ok
+test_no_results_means_no_generation (test_pipeline.StoreTests.test_no_results_means_no_generation) ... ok
+test_real_sdk_against_local_http_fixture (test_pipeline.StoreTests.test_real_sdk_against_local_http_fixture) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.736s
+
+OK
