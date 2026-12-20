@@ -35,8 +35,9 @@ def run(offline=False):
     else:
         with OpenAI(api_key=key, timeout=60, max_retries=4) as client:
             store = get_store(client, os.getenv("VECTOR_STORE_ID"), create=True)
-            print(f"VECTOR_STORE_ID={store}", flush=True)
-            report.update(mode="openai", vector_store_id=store, **sync(client, store, articles))
+            if not os.getenv("VECTOR_STORE_ID"):
+                print(f"VECTOR_STORE_ID={store}", flush=True)
+            report.update(mode="openai", **sync(client, store, articles))
     output = json.dumps(report, indent=2)
     (DATA / "last-run.json").write_text(output + "\n")
     print(output)

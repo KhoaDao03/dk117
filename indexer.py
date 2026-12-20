@@ -4,6 +4,7 @@ import json
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from time import monotonic, sleep
 
 from openai import OpenAI
 
@@ -64,14 +65,18 @@ def sync(client: OpenAI, store_id, articles, workers=4):
     files = client.vector_stores.files
     remote = defaultdict(list)
     for entry in files.list(vector_store_id=store_id, limit=100):
+        if entry.status == "in_progress":
+            raise RuntimeError("Store is still indexing. Retry after the current upload finishes.")
         attrs = entry.attributes or {}
         if attrs.get("owner") == OWNER:
             remote[attrs["article"]].append(entry)
 
-    def reconcile(article):
+    counts = dict(added=0, updated=0, skipped=0, files_embedded=0, chunks_embedded=0)
+    pending, stale = [], []
+    for article in articles:
         existing = remote[article.id]
         kept = set()
-        uploaded = 0
+        start = len(pending)
         for part, body in enumerate(chunks(article)):
             digest = hashlib.sha256(body).hexdigest()
             match = next((e for e in existing if e.status == "completed"
@@ -81,27 +86,41 @@ def sync(client: OpenAI, store_id, articles, workers=4):
                 kept.add(match.id)
                 continue
             name = f"{article.id}-{part:03d}-{digest[:12]}.md"
-            upload = client.files.create(file=(name, body, "text/markdown"), purpose="assistants")
             attrs = dict(owner=OWNER, article=article.id, digest=digest, part=part)
-            entry = files.create_and_poll(
-                upload.id, vector_store_id=store_id, attributes=attrs,
-                chunking_strategy=STRATEGY, max_wait_seconds=180)
-            if entry.status != "completed":
-                raise RuntimeError(f"Indexing {name} ended with {entry.status}")
-            uploaded += 1
-        # Do not retire any previous version until ALL replacements are ready.
-        stale = [e for e in existing if e.id not in kept]
-        for entry in stale:
-            files.delete(entry.id, vector_store_id=store_id)
-        action = "added" if not existing else "updated" if uploaded or stale else "skipped"
-        return action, uploaded
+            pending.append((name, body, attrs))
+        obsolete = [e for e in existing if e.id not in kept]
+        stale.extend(obsolete)
+        changed = len(pending) != start or bool(obsolete)
+        counts["added" if not existing else "updated" if changed else "skipped"] += 1
 
-    counts = dict(added=0, updated=0, skipped=0, files_embedded=0, chunks_embedded=0)
+    def upload(item):
+        name, body, attrs = item
+        f = client.files.create(file=(name, body, "text/markdown"), purpose="assistants")
+        return dict(file_id=f.id, attributes=attrs, chunking_strategy=STRATEGY)
+
+    print(f"Indexing {len(pending)} changed parts from {len(articles)} articles", flush=True)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for number, (action, count) in enumerate(pool.map(reconcile, articles), 1):
-            counts[action] += 1
-            counts["files_embedded"] += count
-            counts["chunks_embedded"] += count
-            if number % 25 == 0:
-                print(f"Checked {number}/{len(articles)} articles", flush=True)
+        for offset in range(0, len(pending), 100):
+            batch = list(pool.map(upload, pending[offset:offset + 100]))
+            if len(batch) == 1:
+                result = files.create_and_poll(vector_store_id=store_id, **batch[0],
+                                               max_wait_seconds=300)
+            else:
+                batches = client.vector_stores.file_batches
+                result = batches.create(vector_store_id=store_id, files=batch)
+                deadline = monotonic() + 600
+                while result.status == "in_progress" and monotonic() < deadline:
+                    sleep(3)
+                    result = batches.retrieve(result.id, vector_store_id=store_id)
+                if result.file_counts.completed != len(batch):
+                    raise RuntimeError(f"Batch incomplete: {result.file_counts}")
+            if result.status != "completed":
+                raise RuntimeError(f"Indexing ended with {result.status}")
+            counts["files_embedded"] += len(batch)
+            counts["chunks_embedded"] += len(batch)
+            print(f"Indexed {counts['files_embedded']}/{len(pending)}", flush=True)
+
+    # Retire previous versions only after ALL replacements have finished.
+    for entry in stale:
+        files.delete(entry.id, vector_store_id=store_id)
     return counts

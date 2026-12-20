@@ -76,6 +76,27 @@ class StoreTests(unittest.TestCase):
             sync(client, "vs_test", [DOC])
         files.delete.assert_not_called()
 
+    def test_batch_attributes_and_count(self):
+        client = Mock()
+        client.vector_stores.files.list.return_value = []
+        client.files.create.side_effect = [SimpleNamespace(id="a"), SimpleNamespace(id="b")]
+        batch = client.vector_stores.file_batches
+        batch.create.return_value = SimpleNamespace(
+            status="completed", file_counts=SimpleNamespace(completed=2))
+        other = Article("43", "Second", URL, "Content")
+        report = sync(client, "vs", [DOC, other], workers=1)
+        self.assertEqual(report["chunks_embedded"], 2)
+        payload = batch.create.call_args.kwargs["files"]
+        self.assertEqual([p["attributes"]["article"] for p in payload], ["42", "43"])
+        self.assertTrue(all(p["chunking_strategy"]["type"] == "static" for p in payload))
+
+    def test_overlapping_sync_is_rejected(self):
+        client = Mock()
+        client.vector_stores.files.list.return_value = [SimpleNamespace(status="in_progress")]
+        with self.assertRaisesRegex(RuntimeError, "still indexing"):
+            sync(client, "vs", [DOC])
+        client.files.create.assert_not_called()
+
     def test_real_sdk_against_local_http_fixture(self):
         # Exercise multipart Files upload, attachment, polling, listing and replacement.
         records, uploaded = {}, []
