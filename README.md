@@ -1,4 +1,4 @@
-# Cairn 47
+# dk117
 
 A one-shot Python job that syncs public English help articles into an OpenAI vector store. The CLI searches that store and answers with the [assignment prompt](prompt.txt).
 
@@ -19,8 +19,8 @@ Only the live sync and Q&A require a key. The first sync creates a dedicated sto
 ### Run once in Docker
 
 ```bash
-docker build -t cairn-47:local .
-docker run --rm --env-file .env cairn-47:local
+docker build -t dk117:local .
+docker run --rm --env-file .env dk117:local
 ```
 
 Run daily with the same key and store ID. Each process prints a JSON summary and exits. [First local run](evidence/first.json) · [Docker rerun](evidence/docker.json) · [Test output](evidence/tests.txt). These runs used public Zendesk data without a live upload. Hosted scheduling and a live Playground screenshot are pending.

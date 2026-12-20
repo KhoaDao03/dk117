@@ -7,7 +7,7 @@ from pathlib import Path
 
 from openai import OpenAI
 
-OWNER = "cairn-47-v1"
+OWNER = "dk117-v1"
 # UTF-8 byte bound keeps each chunk below the server's token ceiling.
 STRATEGY = {"type": "static", "static": {"max_chunk_size_tokens": 4096, "chunk_overlap_tokens": 0}}
 
@@ -57,7 +57,7 @@ def get_store(client: OpenAI, store_id="", create=False):
         return matches[0]
     if not create:
         raise ValueError("Run main.py first or set VECTOR_STORE_ID.")
-    return client.vector_stores.create(name="Cairn 47", metadata={"owner": OWNER}).id
+    return client.vector_stores.create(name="dk117", metadata={"owner": OWNER}).id
 
 
 def sync(client: OpenAI, store_id, articles, workers=4):

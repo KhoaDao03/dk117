@@ -70,7 +70,7 @@ class StoreTests(unittest.TestCase):
         client = Mock()
         files = client.vector_stores.files
         files.list.return_value = [SimpleNamespace(id="old", attributes={
-            "owner": "cairn-47-v1", "article": "42", "digest": "old"}, status="completed")]
+            "owner": "dk117-v1", "article": "42", "digest": "old"}, status="completed")]
         files.create_and_poll.return_value.status = "failed"
         with self.assertRaises(RuntimeError):
             sync(client, "vs_test", [DOC])

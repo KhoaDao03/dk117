@@ -21,7 +21,7 @@ def run(offline=False):
     key = os.getenv("API_KEY") or os.getenv("OPENAI_API_KEY")
     if not offline and not key:
         raise SystemExit("Set API_KEY in .env or use --scrape-only.")
-    with httpx.Client(timeout=40, headers={"User-Agent": "Cairn47/1.0 (help center sync)"}) as client:
+    with httpx.Client(timeout=40, headers={"User-Agent": "dk117/1.0 (help center sync)"}) as client:
         articles = scrape(client)
     if len(articles) < 30:
         raise RuntimeError(f"Incomplete scrape ({len(articles)} articles). Index unchanged.")
