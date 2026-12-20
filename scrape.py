@@ -75,6 +75,8 @@ def normalize(item):
             tag[attr] = value.replace(" ", "%20").replace("(", "%28").replace(")", "%29")
     # Keep explicit in-page targets when Markdown's generated anchors differ.
     targets = {a["href"][1:] for a in soup.select('a[href^="#"]')}
+    for anchor in soup.select("a[name]"):
+        anchor["id"] = anchor["name"]
     for node in soup.select("[id]"):
         if node["id"] in targets and re.fullmatch(r"[\w:.-]+", node["id"]):
             node.insert_before(f'<a id="{node["id"]}"></a>\n\n')
