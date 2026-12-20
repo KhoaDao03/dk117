@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-20T04:58:19.090515+00:00",
+  "articles": 399,
+  "chunks_prepared": 905,
+  "mode": "openai",
+  "added": 398,
+  "updated": 0,
+  "skipped": 1,
+  "files_embedded": 902,
+  "chunks_embedded": 902,
+  "verified_store_files": 905
+}

@@ -18,6 +18,8 @@ Only live sync and Q&A need an API key. The first sync creates a dedicated store
 
 ### Sync and verification
 
+[Run 1](evidence/hosted-1.json) and [run 2](evidence/hosted-2.json) each skipped 399 unchanged articles and uploaded zero files. [All 905 indexed parts matched](evidence/store-check.json).
+
 [Daily job and logs](https://github.com/KhoaDao03/dk117/actions/workflows/daily.yml) · [Tests](evidence/tests.txt)
 
 GitHub Actions runs at 06:17 UTC daily or on manual dispatch. Set repository secrets `API_KEY` and `VECTOR_STORE_ID`. Each successful run saves a count report for 30 days.
