@@ -16,7 +16,7 @@ Without a key, run `python main.py --scrape-only` or `python -m unittest discove
 
 ### Daily sync
 
-[GitHub Actions](https://github.com/KhoaDao03/dk117/actions/workflows/daily.yml) runs at 06:17 UTC using secrets `API_KEY` and `VECTOR_STORE_ID`. Two manual runs each skipped all 399 unchanged articles and uploaded zero files.
+[GitHub Actions](https://github.com/KhoaDao03/dk117/actions/workflows/daily.yml) runs at 06:17 UTC using secrets `API_KEY` and `VECTOR_STORE_ID`. [Run 1](https://github.com/KhoaDao03/dk117/actions/runs/50586368185) and [run 2](https://github.com/KhoaDao03/dk117/actions/runs/50586461720) each skipped all 399 unchanged articles and uploaded zero files.
 
 The scraper saves `data/articles/<id>.md` from Zendesk. Each part repeats the title and URL, splitting at paragraph, line or word boundaries when possible. The 4,000-byte limit keeps each part within one 4,096-token chunk without overlap. The first load indexed 905 parts. Subsequent runs compare SHA-256 hashes and part numbers, upload only changes and detach old versions after indexing succeeds.
 
